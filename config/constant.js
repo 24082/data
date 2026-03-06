@@ -1,0 +1,4 @@
+CONSTANT = {};
+
+CONSTANT.SCHEMAS = ['pos'];
+
