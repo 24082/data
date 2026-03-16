@@ -12,7 +12,6 @@ const createSubscription = async (req, res) => {
       where: {
         plan: { [Op.iLike]: plan },
         duration,
-        company_id: req.user.company_id,
         isDeleted: false,
       },
     });
@@ -27,7 +26,6 @@ const createSubscription = async (req, res) => {
       duration,
       featureId,
       user_id: req.user.id,
-      company_id: req.user.company_id,
     });
 
     return res.status(201).json({success: true, subscription, message: 'Subscription created successfully' });
@@ -44,10 +42,6 @@ const getAllSubscriptions = async (req, res) => {
 
     const whereClause = { isDeleted: false };
 
-    // Restrict by company for non-admin users
-    if (req.user.role_id !== 1) {
-      whereClause.company_id = req.user.company_id;
-    }
 
     // Search filter
     if (req.query.search) {
@@ -132,7 +126,6 @@ const updateSubscription = async (req, res) => {
         plan: { [Op.iLike]: plan },
         duration,
         id: { [Op.ne]: req.params.id },
-        company_id: req.user.company_id,
         isDeleted: false,
       },
     });

@@ -14,9 +14,9 @@ const {
 
 // Routes
 
-router.get("/", passport.authenticate('pos-jwt', { session: false }), getAllRoles);
-router.get("/:id", passport.authenticate('pos-jwt', { session: false }), getRoleById);
-router.post("/", passport.authenticate('pos-jwt', { session: false }), createRole);
-router.put("/:id", passport.authenticate('pos-jwt', { session: false }), updateRole);
-router.delete("/:id", passport.authenticate('pos-jwt', { session: false }), deleteRole);
+router.get("/", passport.authenticate('jwt', { session: false }), getAllRoles);
+router.get("/:id", passport.authenticate('jwt', { session: false }), getRoleById);
+router.post("/", passport.authenticate('jwt', { session: false }), createRole);
+router.put("/:id", passport.authenticate('jwt', { session: false }), updateRole);
+router.delete("/:id", passport.authenticate('jwt', { session: false }), deleteRole);
 module.exports = router;

@@ -14,10 +14,10 @@ const {
 
 // Routes
 
-router.get("/",passport.authenticate('pos-jwt', { session: false }), getAllUsers);
+router.get("/",passport.authenticate('jwt', { session: false }), getAllUsers);
 
-router.get("/:id", passport.authenticate('pos-jwt', { session: false }), getUserById);
-router.post("/", passport.authenticate('pos-jwt', { session: false }), create);
-router.put("/:id", passport.authenticate('pos-jwt', { session: false }), updateUser);
-router.delete("/:id", passport.authenticate('pos-jwt', { session: false }), deleteUser);
+router.get("/:id", passport.authenticate('jwt', { session: false }), getUserById);
+router.post("/", passport.authenticate('jwt', { session: false }), create);
+router.put("/:id", passport.authenticate('jwt', { session: false }), updateUser);
+router.delete("/:id", passport.authenticate('jwt', { session: false }), deleteUser);
 module.exports = router;

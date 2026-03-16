@@ -5,7 +5,7 @@ const { Op } = require('sequelize');
 const createRole = async (req, res) => {
   try {
     const { name } = req.body;
-    const existingRole = await Roles.findOne({ where: { name: { [Op.iLike]: name },company_id: req.user.company_id, isDeleted: false } });
+    const existingRole = await Roles.findOne({ where: { name: { [Op.iLike]: name }, isDeleted: false } });
     if (existingRole) {
       return res.status(400).json({ message: 'Role name already exists.' });
     }
@@ -63,7 +63,7 @@ const updateRole = async (req, res) => {
       return res.status(404).json({ message: 'Role not found' });
     }
     const { name } = req.body;
-    const existingRole = await Roles.findOne({ where: { name: { [Op.iLike]: name }, id: { [Op.ne]: req.params.id },company_id: req.user.company_id, isDeleted: false } });
+    const existingRole = await Roles.findOne({ where: { name: { [Op.iLike]: name }, id: { [Op.ne]: req.params.id }, isDeleted: false } });
     if (existingRole) {
       return res.status(400).json({ message: 'Role name already exists.' });
     }
