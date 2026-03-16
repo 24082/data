@@ -25,13 +25,13 @@ const create = async (req, res) => {
       return res.status(400).json({ message: 'Role ID is required.' });
     }
 
-    const existing = await User.findOne({ where: { email, isDeleted: false, company_id: req.user.company_id } });
+    const existing = await User.findOne({ where: { email, isDeleted: false} });
     if (existing) {
       return res.status(400).json({ message: 'Email already exists.' });
     }
     const hashpassword = await bcrypt.hash(password, 10);
 
-    const newUser = await User.create({  name, phone, email, role_id, description, active, password: hashpassword,company_id: req.user.company_id, user_id: req.user.id });
+    const newUser = await User.create({  name, phone, email, role_id, description, active, password: hashpassword, user_id: req.user.id });
     return res.status(201).json(newUser);
   } catch (error) {
     console.error(error);
@@ -43,7 +43,7 @@ const getAllUsers = async (req, res) => {
   try {
     const { limit = 10, offset = 0, search } = req.query;
 
-    const where = { isDeleted: false,company_id: req.user.company_id };
+    const where = { isDeleted: false };
 
     if (search) {
       where[Op.or] = [
@@ -95,7 +95,7 @@ const updateUser = async (req, res) => {
     }
 
     const updateData = { ...req.body };
-    const existing = await User.findOne({ where: { email: updateData.email, isDeleted: false, company_id: req.user.company_id } });
+    const existing = await User.findOne({ where: { email: updateData.email, isDeleted: false } });
     if (existing && existing.id !== user.id) {
       return res.status(400).json({ message: 'Email already exists' });
     }

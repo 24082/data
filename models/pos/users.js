@@ -49,10 +49,6 @@ module.exports = (db, Sequelize) => {
       modifiedAt: {
         type: Sequelize.DATE,
         defaultValue: Sequelize.NOW
-      },
-      company_id: {
-        type: Sequelize.INTEGER,
-        // allowNull: false
       }
     },
     {
@@ -61,11 +57,6 @@ module.exports = (db, Sequelize) => {
       schema: "pos",
     }
   );
-  Users.association = (models) => {
-    Users.belongsTo(models.Company, {
-      foreignKey: 'company_id',
-      as: 'company'
-    });
-  };
+    
   return Users;
 };

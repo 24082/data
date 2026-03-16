@@ -19,7 +19,7 @@ const ShopRouter = require("./routes/pos/Shop.routes");
 const dashboard = require('./routes/pos/Dashboard.routes');
 const RolesRouter = require("./routes/pos/Roles.routes");
 const UserManagementRouter = require("./routes/pos/userManagement.routes");
-const CompanyRouter = require("./routes/pos/Company.routes");
+
 const LocationsRouter = require("./routes/pos/Location.routes");
 const categoryRoutes = require('./routes/pos/Category.routes'); // Category
 const productRoutes = require('./routes/pos/Product.routes'); // Product
@@ -72,7 +72,6 @@ app.use('/api/paymentmode_settings', paymentmodeSettings.router);
 app.use("/api/dashboard", dashboard);
 app.use("/api/roles", RolesRouter);
 app.use("/api/usermanagement", UserManagementRouter);
-app.use("/api/company", CompanyRouter);
 app.use("/api/location", LocationsRouter);
 app.use("/api/categories", categoryRoutes);
 app.use("/api/generate-order", orderRoutes);

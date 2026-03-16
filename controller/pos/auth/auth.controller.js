@@ -4,11 +4,11 @@ const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const passport = require('passport');
 require('dotenv').config();
-const Company = require("../../../models").Company;
+
 
 const login = async (req, res) => {
     try {
-        const scretKey = process.env.JWT_SECRET || 'sentinix';
+        const scretKey = process.env.JWT_SECRETKEY || 'sentinix';
         const result = await Users.findOne({
             where: {
                 email: req?.query?.email,
@@ -19,18 +19,18 @@ const login = async (req, res) => {
         if(!result) {
             return res.status(404)?.json({ success: false, message: 'User not found...!' });
         }
-        if(result.company_id && result.role_id === 2) {
-            const company = await Company.findOne({
-                where: {
-                    id: result.company_id,
-                    isDeleted: false,
-                    isActive: true
-                }
-            });
-            if(!company) {
-                return res.status(404)?.json({ success: false, message: 'Company not found...!' });
-            }
-        }
+        // if(result.company_id && result.role_id === 2) {
+        //     const company = await Company.findOne({
+        //         where: {
+        //             id: result.company_id,
+        //             isDeleted: false,
+        //             isActive: true
+        //         }
+        //     });
+        //     if(!company) {
+        //         return res.status(404)?.json({ success: false, message: 'Company not found...!' });
+        //     }
+        // }
         if (result?.password) {
 
             if (req?.query?.app === 'true' && result?.role_id !== 2) {
@@ -146,8 +146,8 @@ const getMe = async (req, res) => {
 
 
 router.get('/login', login);
-router.get('/users', passport.authenticate('pos-jwt', { session: false }), getAllUsers);
-router.get('/validate-user', passport.authenticate('pos-jwt-jwt', { session: false }), validateUser);
-router.put('/user/:id', passport.authenticate('pos-jwt', { session: false }), updateUser);
+router.get('/users', passport.authenticate('jwt', { session: false }), getAllUsers);
+router.get('/validate-user', passport.authenticate('jwt', { session: false }), validateUser);
+router.put('/user/:id', passport.authenticate('jwt', { session: false }), updateUser);
 router.get('/me', passport.authenticate('pos-jwt', { session: false }), getMe);
 module.exports = { router };
