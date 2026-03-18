@@ -1,15 +1,18 @@
 const { Op, fn, col, literal, Sequelize } = require("sequelize");
-const Shop = require("../models/Shop");
-const Order = require("../models/Order");
-const Product = require("../models/Product");
-const AddOn = require("../models/Addon");
-const Category = require("../models/Category");
-const User = require("../models/User");
-const Location = require("../models/Location");
-const Dailyclosing = require("../models/Dailyclosing");
-const Payment = require("../models/Payment");
-const SupplierPayment = require("../models/SupplierPayment");
-const Expenses = require("../models/Expenses");
+const Shop = require("../../models").Shop;
+const Order = require("../../models").Order;
+const Product = require("../../models").Product;
+const AddOn = require("../../models").Addon;
+const Category = require("../../models").Category;
+const User = require("../../models").users;
+const Location = require("../../models").Location;
+const Dailyclosing = require("../../models").Dailyclosing;
+const Payment = require("../../models").Payment;
+const SupplierPayment = require("../../models").SupplierPayment;
+const Expenses = require("../../models").Expenses;
+
+// ---------------------- DASHBOARD ----------------------
+
 
 // ---------------------- DASHBOARD ----------------------
 exports.dashboard = async (req, res) => {
@@ -17,10 +20,9 @@ exports.dashboard = async (req, res) => {
     const { locationId, date } = req.query;
     const today = date ? new Date(date) : new Date();
 
-    const todayStart = new Date(today);
-    todayStart.setHours(0, 0, 0, 0);
-    const todayEnd = new Date(today);
-    todayEnd.setHours(23, 59, 59, 999);
+    // 📅 Date ranges
+    const todayStart = new Date(today.setHours(0, 0, 0, 0));
+    const todayEnd = new Date(today.setHours(23, 59, 59, 999));
 
     const monthStart = new Date(today.getFullYear(), today.getMonth(), 1);
     const monthEnd = new Date(today.getFullYear(), today.getMonth() + 1, 0);
@@ -32,7 +34,7 @@ exports.dashboard = async (req, res) => {
 
     const locationFilter = locationId ? { locationId } : {};
 
-    // Helper function to get total amount & total orders
+    // ------------------ BASIC STATS ------------------
     const getStats = async (filter = {}) => {
       const result = await Order.findOne({
         where: { ...filter, ...locationFilter, isDeleted: false },
@@ -49,80 +51,93 @@ exports.dashboard = async (req, res) => {
       };
     };
 
-    // Monthly product sales
+    // ------------------ MONTHLY PRODUCT SALES (JSON) ------------------
     const getMonthlyProductSales = async () => {
-      const result = await Order.findAll({
+      const orders = await Order.findAll({
         where: {
           createdAt: { [Op.between]: [startOfYear, endOfYear] },
           ...locationFilter,
-          isDeleted: false
+          isDeleted: false,
         },
-        include: [{ model: Product, as: "items", attributes: ["id", "name"] }],
-        attributes: [
-          [fn("EXTRACT", literal("MONTH FROM \"createdAt\"")), "month"],
-          [fn("SUM", col("items.quantity")), "totalQuantity"]
-        ],
-        group: [literal("month")],
-        order: [[literal("month"), "ASC"]],
+        attributes: ["items", "createdAt"],
         raw: true,
       });
 
-      return result;
+      const monthlyMap = {};
+
+      orders.forEach(order => {
+        const month = new Date(order.createdAt).getMonth() + 1;
+
+        if (!monthlyMap[month]) {
+          monthlyMap[month] = 0;
+        }
+
+        order.items.forEach(item => {
+          monthlyMap[month] += Number(item.quantity || 0);
+        });
+      });
+
+      return Object.keys(monthlyMap).map(month => ({
+        month: Number(month),
+        totalQuantity: monthlyMap[month]
+      }));
     };
 
-    // Category-wise sales
+    // ------------------ CATEGORY WISE SALES (JSON) ------------------
     const getCategoryWiseSales = async () => {
-      const result = await Order.findAll({
+      const orders = await Order.findAll({
         where: {
           createdAt: { [Op.between]: [monthStart, monthEnd] },
           ...locationFilter,
-          isDeleted: false
+          isDeleted: false,
         },
-        include: [
-          {
-            model: Product,
-            as: "items",
-            include: [
-              { model: Category, as: "category", attributes: ["id", "name"] }
-            ],
-            attributes: ["id", "name", "price", "quantity"]
-          }
-        ],
-        attributes: [],
-        raw: false,
+        attributes: ["items"],
+        raw: true,
       });
 
       const map = {};
-      result.forEach(order => {
+
+      orders.forEach(order => {
         order.items.forEach(item => {
-          const catName = item.category?.name || "Uncategorized";
-          if (!map[catName]) map[catName] = { totalAmount: 0, totalQuantity: 0 };
-          map[catName].totalQuantity += item.quantity;
-          map[catName].totalAmount += item.quantity * item.price;
+          const category = item.categoryName || "Uncategorized";
+
+          if (!map[category]) {
+            map[category] = { totalQuantity: 0, totalAmount: 0 };
+          }
+
+          map[category].totalQuantity += Number(item.quantity || 0);
+          map[category].totalAmount +=
+            Number(item.quantity || 0) * Number(item.price || 0);
         });
       });
 
       return Object.entries(map)
-        .map(([categoryName, data]) => ({ categoryName, ...data }))
+        .map(([categoryName, data]) => ({
+          categoryName,
+          ...data,
+        }))
         .sort((a, b) => b.totalAmount - a.totalAmount)
         .slice(0, 5);
     };
 
-    // Recent orders
+    // ------------------ RECENT ORDERS ------------------
     const getRecentOrders = async () => {
-      const orders = await Order.findAll({
+      return await Order.findAll({
         where: { ...locationFilter, isDeleted: false },
         limit: 5,
         order: [["createdAt", "DESC"]],
         include: [
-          { model: User, as: "customer", attributes: ["name", "email", "phone"] }
+          {
+            model: User,
+            as: "operatorUser",
+            attributes: ["id", "name"],
+          },
         ],
-        attributes: ["id", "orderNumber", "total", "status", "createdAt"],
-        raw: false
+        attributes: ["id", "orderNumber", "total", "orderStatus", "createdAt"],
       });
-      return orders;
     };
 
+    // ------------------ PARALLEL EXECUTION ------------------
     const [
       totalOrders,
       totalProducts,
@@ -147,16 +162,38 @@ exports.dashboard = async (req, res) => {
       getRecentOrders()
     ]);
 
+    // ------------------ GROWTH RATE ------------------
     const prevMonthStart = new Date(today.getFullYear(), today.getMonth() - 1, 1);
     const prevMonthEnd = new Date(today.getFullYear(), today.getMonth(), 0);
     prevMonthEnd.setHours(23, 59, 59, 999);
 
-    const previousMonth = await getStats({ createdAt: { [Op.between]: [prevMonthStart, prevMonthEnd] } });
+    const previousMonth = await getStats({
+      createdAt: { [Op.between]: [prevMonthStart, prevMonthEnd] },
+    });
 
-    const monthlyGrowthRate = previousMonth.totalAmount === 0
-      ? (currentMonth.totalAmount > 0 ? 100 : 0)
-      : ((currentMonth.totalAmount - previousMonth.totalAmount) / previousMonth.totalAmount) * 100;
+    const monthlyGrowthRate =
+      previousMonth.totalAmount === 0
+        ? currentMonth.totalAmount > 0
+          ? 100
+          : 0
+        : Number(
+            (
+              ((currentMonth.totalAmount - previousMonth.totalAmount) /
+                previousMonth.totalAmount) *
+              100
+            ).toFixed(2)
+          );
 
+    // ------------------ HELPER ------------------
+    const addAOV = (stats) => ({
+      ...stats,
+      averageOrderValue:
+        stats.totalOrders > 0
+          ? stats.totalAmount / stats.totalOrders
+          : 0,
+    });
+
+    // ------------------ RESPONSE ------------------
     res.status(200).json({
       success: true,
       data: {
@@ -164,17 +201,27 @@ exports.dashboard = async (req, res) => {
         totalProducts,
         totalAddons,
         totalCategories,
-        overall: { ...overall, averageOrderValue: overall.totalOrders > 0 ? overall.totalAmount / overall.totalOrders : 0 },
-        currentMonth: { ...currentMonth, averageOrderValue: currentMonth.totalOrders > 0 ? currentMonth.totalAmount / currentMonth.totalOrders : 0, growthRate: monthlyGrowthRate },
-        today: { ...todayStats, averageOrderValue: todayStats.totalOrders > 0 ? todayStats.totalAmount / todayStats.totalOrders : 0 },
+        overall: addAOV(overall),
+        currentMonth: {
+          ...addAOV(currentMonth),
+          growthRate: monthlyGrowthRate,
+        },
+        today: addAOV(todayStats),
         monthlyProductSales,
         categoryWiseSales,
-        recentOrders
-      }
+        recentOrders,
+      },
     });
 
   } catch (error) {
     console.error(error);
-    res.status(500).json({ success: false, error: process.env.NODE_ENV === "development" ? error.message : "Internal server error" });
+    res.status(500).json({
+      success: false,
+      error:
+        process.env.NODE_ENV === "development"
+          ? error.message
+          : "Internal server error",
+    });
   }
 };
+
