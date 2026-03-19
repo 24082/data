@@ -149,5 +149,5 @@ router.get('/login', login);
 router.get('/users', passport.authenticate('jwt', { session: false }), getAllUsers);
 router.get('/validate-user', passport.authenticate('jwt', { session: false }), validateUser);
 router.put('/user/:id', passport.authenticate('jwt', { session: false }), updateUser);
-router.get('/me', passport.authenticate('pos-jwt', { session: false }), getMe);
+router.get('/me', passport.authenticate('jwt', { session: false }), getMe);
 module.exports = { router };
